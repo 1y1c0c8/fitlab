@@ -1,0 +1,15 @@
+{
+  "id": "example-shop-oxford-shirt",
+  "_note": "示意：想買的長袖牛津襯衫。",
+  "brand": "EXAMPLE",
+  "name": "牛津布長袖襯衫（標準版）",
+  "category": "top",
+  "sleeve_type": "long",
+  "fit": "regular",
+  "owned": false,
+  "sizes": {
+    "L":  {"chest_width": 58, "length": 76, "shoulder": 47, "sleeve": 62},
+    "XL": {"chest_width": 61, "length": 78, "shoulder": 49, "sleeve": 63},
+    "XXL":{"chest_width": 64, "length": 80, "shoulder": 51, "sleeve": 64}
+  }
+}

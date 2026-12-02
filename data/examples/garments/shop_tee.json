@@ -1,0 +1,18 @@
+{
+  "id": "example-shop-oversized-tee",
+  "_note": "示意：想買的寬版 T，各尺碼平鋪尺寸。實際使用請從商品頁「商品實際尺寸」抄。",
+  "brand": "EXAMPLE",
+  "name": "寬版圓領短袖 T",
+  "url": null,
+  "price": 390,
+  "category": "top",
+  "sleeve_type": "short",
+  "fit": "relaxed",
+  "owned": false,
+  "sizes": {
+    "M":   {"chest_width": 58, "length": 68, "shoulder": 54, "sleeve": 24},
+    "L":   {"chest_width": 61, "length": 70, "shoulder": 56, "sleeve": 25},
+    "XL":  {"chest_width": 64, "length": 72, "shoulder": 58, "sleeve": 26},
+    "XXL": {"chest_width": 67, "length": 74, "shoulder": 60, "sleeve": 27}
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "example-ref-tee",
+  "_note": "示意：我最滿意的一件 T（參考衣物）。實際使用請改成自己量的數字。",
+  "brand": "EXAMPLE",
+  "name": "最愛的灰色重磅 T",
+  "category": "top",
+  "sleeve_type": "short",
+  "fit": "regular",
+  "owned": true,
+  "owned_size": "XL",
+  "rating": 9,
+  "feedback": {},
+  "sizes": {
+    "XL": {
+      "chest_width": 60,
+      "length": 71,
+      "shoulder": 49,
+      "sleeve": 22
+    }
+  }
+}

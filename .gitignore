@@ -1,0 +1,8 @@
+__pycache__/
+.DS_Store
+
+# 個人資料：只留在本機／手機瀏覽器，不進 repo
+data/profile.json
+data/garments/
+data/private/
+web/tonight.html

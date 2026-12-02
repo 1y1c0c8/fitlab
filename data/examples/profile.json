@@ -1,0 +1,22 @@
+{
+  "name": "example (示意數字，非真實量測)",
+  "sex": "male",
+  "target_weight": 74,
+  "current": {
+    "date": "2026-12-02",
+    "height": 176,
+    "weight": 80,
+    "chest": 100,
+    "waist": 90,
+    "belly": 94,
+    "hip": 100,
+    "shoulder_width": 46,
+    "arm_length": 59,
+    "neck": 40,
+    "upper_arm": 31,
+    "thigh": 58,
+    "calf": 38,
+    "inseam": 79
+  },
+  "history": []
+}

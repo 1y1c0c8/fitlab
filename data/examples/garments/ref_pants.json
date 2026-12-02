@@ -1,0 +1,22 @@
+{
+  "id": "example-ref-pants",
+  "_note": "示意：最滿意的一條長褲（參考衣物）。",
+  "brand": "EXAMPLE",
+  "name": "深灰直筒斜紋褲",
+  "category": "bottom",
+  "fit": "regular",
+  "owned": true,
+  "owned_size": "XL",
+  "rating": 9,
+  "feedback": {},
+  "sizes": {
+    "XL": {
+      "waist": 98,
+      "hip": 112,
+      "thigh": 68,
+      "rise": 30,
+      "inseam": 72,
+      "hem_width": 19
+    }
+  }
+}

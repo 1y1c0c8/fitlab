@@ -1,0 +1,15 @@
+{
+  "id": "example-shop-tapered-pants",
+  "_note": "示意：想買的錐形褲（鬆緊腰）。",
+  "brand": "EXAMPLE",
+  "name": "彈性錐形褲",
+  "category": "bottom",
+  "fit": "regular",
+  "owned": false,
+  "waist_elastic": true,
+  "sizes": {
+    "L":   {"waist": 84, "waist_stretch_max": 104, "hip": 106, "thigh": 64, "rise": 29, "inseam": 70, "hem_width": 16},
+    "XL":  {"waist": 90, "waist_stretch_max": 110, "hip": 112, "thigh": 67, "rise": 30, "inseam": 71, "hem_width": 17},
+    "XXL": {"waist": 96, "waist_stretch_max": 116, "hip": 118, "thigh": 70, "rise": 31, "inseam": 72, "hem_width": 18}
+  }
+}
