@@ -167,7 +167,7 @@ function fillDerived(b){const H=b.height;b.hps=b.hps||H*.835;b.bellyH=b.bellyH||
 function recSize(slot,id){const it=CAT[slot][id];if(!it||!it.sizes)return null;const sz=Object.keys(it.sizes);
   if(slot==="inner"){return sz.find(s=>{const g=it.sizes[s];return 2*g.cw-B.belly>=6&&B.hps-g.L<=B.inseam-2})||sz.find(s=>2*it.sizes[s].cw-B.belly>=6)||sz[sz.length-1]}
   if(slot==="outer"){return sz.find(s=>2*it.sizes[s].cw-B.chest>=15)||sz[sz.length-1]}
-  return sz.find(s=>{const g=it.sizes[s];return g.h-B.hip>=6&&2*g.th-B.thigh>=8})||sz[sz.length-1]}
+  return sz.find(s=>{const g=it.sizes[s];return g.h-B.hip>=6&&2*g.th-B.thigh>=8&&(it.elastic||g.w==null||g.w>=B.waist-4)})||sz[sz.length-1]}
 function sizeFor(slot,id){const it=CAT[slot][id];if(!it||!it.sizes)return null;return OWN[id]||recSize(slot,id)}
 
 const PRESETS=[
