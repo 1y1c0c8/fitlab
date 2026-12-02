@@ -2,6 +2,8 @@
 
 用身體數據 × 衣服實際尺寸，科學判斷「哪件、哪個尺碼」適合你；之後再加上模型給搭配建議。
 
+**線上試衣間**：https://1y1c0c8.github.io/fitlab/ （3D 比例人台＋GU／UNIQLO 衣物；身體數據只存在你自己的瀏覽器）
+
 - 設計與 roadmap：[docs/DESIGN.md](docs/DESIGN.md)
 - 量測方法：[docs/MEASURE.md](docs/MEASURE.md)
 - 穿搭規則基準（模型之前的規則）：[docs/STYLE_BASELINE.md](docs/STYLE_BASELINE.md)

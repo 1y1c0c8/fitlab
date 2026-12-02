@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FitLab 試衣間</title>
+<meta name="description" content="用自己的身體數據做 3D 比例人台，套上 GU／UNIQLO 平量尺寸的衣服，看下襬、褲長、落肩。資料只存在你的瀏覽器。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: 3D stage on top (phone) or left (desktop); a control column of cards; readouts in mono. */
+:root{
+  --bg:#eef0ec; --panel:#ffffff; --ink:#1d2220; --muted:#5d6661; --line:#d6dad3;
+  --accent:#46552b; --accent-soft:#e3e8d6; --stage:#e4e7e1; --warn:#8a4b14; --warn-soft:#f6e7d6;
+  --f-body:"Noto Sans TC",system-ui,-apple-system,"PingFang TC",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,"SF Mono",monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#141716; --panel:#1d211f; --ink:#e7ebe6; --muted:#a2aba5; --line:#323935;
+  --accent:#b7c98d; --accent-soft:#2c3420; --stage:#1a1e1c; --warn:#f0b783; --warn-soft:#3a2a1b; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:16px}
+@media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+h1{font-size:20px;margin:0 0 2px}
+.sub{color:var(--muted);margin:0 0 10px;font-size:13px}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:14px;overflow:hidden;height:min(78vh,760px);min-height:420px}
+@media (max-width:820px){.stage{height:60vh}}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+.views{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.views button,.chip,.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.legend{position:absolute;right:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:6px}
+.badge{position:absolute;left:10px;bottom:10px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}
+.badge.mine{background:var(--accent-soft);color:var(--accent)}
+.panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--muted);font-weight:500;letter-spacing:.04em}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.slot{display:grid;grid-template-columns:44px minmax(0,1fr) 92px;gap:6px 8px;align-items:center;margin-bottom:10px}
+.slot>label{font-size:13px;color:var(--muted)}
+select,input[type=number],textarea{width:100%;min-width:0;font:inherit;font-size:13px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.row2{grid-column:2/4;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sw{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+.own{font-size:12px;color:var(--muted);display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.read{font-size:13px;display:flex;flex-direction:column;gap:6px}
+.read div{display:flex;justify-content:space-between;gap:10px}
+.read b{font-weight:500}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.ok{color:var(--accent)} .bad{color:var(--warn)}
+.range{display:flex;align-items:center;gap:8px}.range input{flex:1}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+.err{font-size:12px;color:var(--warn);margin:6px 0 0}
+details summary{cursor:pointer;font-size:13px;margin-top:8px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-top:8px}
+.form label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+textarea{min-height:90px;font-family:var(--f-num);font-size:12px}
+footer{max-width:1180px;margin:16px auto 0;font-size:12px;color:var(--muted)}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>FitLab 試衣間</h1>
+    <p class="sub">人台照你的量身數字做，衣服照官網平量尺寸做。看的是比例和長度，不模擬布料皺摺。</p>
+    <div class="stage">
+      <canvas id="cv" aria-label="3D 人台與穿搭，可拖曳旋轉、雙指縮放"></canvas>
+      <div class="views" role="toolbar" aria-label="視角">
+        <button id="v-front" data-v="front">正面</button>
+        <button id="v-side" data-v="side">側面</button>
+        <button id="v-back" data-v="back">背面</button>
+        <button id="v-34" data-v="34">斜前</button>
+      </div>
+      <div class="legend" id="legend">
+        <span><i style="background:#c0392b"></i>胯下高度</span>
+        <span><i style="background:#d68a1c"></i>肚子最突出處</span>
+      </div>
+      <span class="badge" id="who">範例人台</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="card">
+      <h2>我的資料</h2>
+      <p id="mystatus" style="margin:0">目前是虛構的範例人台。匯入或填入你的數字，就會換成你的身形。</p>
+      <p class="note">資料只存在這台裝置的瀏覽器，不會上傳到任何地方。清除瀏覽器資料或換手機要重新匯入。</p>
+      <details id="d-import">
+        <summary>匯入資料</summary>
+        <p class="note">貼上 FitLab 匯出的 JSON（或 CLI 的 profile.json），或選擇檔案。</p>
+        <textarea id="imp-text" aria-label="貼上 JSON"></textarea>
+        <div class="row" style="margin-top:6px">
+          <button class="btn primary" id="imp-go">匯入</button>
+          <label class="btn" for="imp-file" style="cursor:pointer">選擇檔案</label>
+          <input type="file" id="imp-file" accept=".json,application/json" hidden>
+        </div>
+        <p class="err" id="imp-err" hidden></p>
+      </details>
+      <details id="d-edit">
+        <summary>手動填身體數據（cm／kg）</summary>
+        <div class="form" id="bodyform"></div>
+        <div class="row" style="margin-top:8px"><button class="btn primary" id="body-save">套用</button></div>
+        <p class="err" id="body-err" hidden></p>
+      </details>
+      <details>
+        <summary>匯出／清除</summary>
+        <div class="row" style="margin-top:6px">
+          <button class="btn" id="exp-copy">複製我的資料</button>
+          <button class="btn" id="clear-ask">清除我的資料</button>
+          <button class="btn" id="clear-yes" hidden>確定清除</button>
+        </div>
+        <p class="note" id="exp-msg" hidden></p>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>穿搭</h2>
+      <div class="row" id="presets"></div>
+      <div class="row" style="margin-top:8px">
+        <input id="outfit-name" type="text" placeholder="幫這套取名" aria-label="穿搭名稱" style="flex:1;min-width:0;font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)">
+        <button class="btn" id="outfit-save">存成我的穿搭</button>
+      </div>
+      <p class="err" id="outfit-err" hidden></p>
+    </div>
+    <div class="card" id="slots"></div>
+    <div class="card">
+      <h2>看起來怎麼樣</h2>
+      <div class="read" id="read"></div>
+    </div>
+    <div class="card">
+      <h2>顯示</h2>
+      <div class="range"><span>體重</span><input type="range" id="kg" step="1"><span class="num" id="kgv"></span></div>
+      <p class="note">拖動看胖瘦變化（用粗估係數調整圍度）。</p>
+      <div class="row" style="margin-top:8px">
+        <button class="chip" id="t-lines" aria-pressed="true">高度線</button>
+        <button class="chip" id="t-body" aria-pressed="false">只看人台</button>
+      </div>
+    </div>
+  </div>
+</div>
+<footer>衣物尺寸取自 GU／UNIQLO 台灣官網平量尺寸，<span id="cat-date"></span> 抓取，實際以吊牌與試穿為準。<a href="https://github.com/1y1c0c8/fitlab">原始碼</a></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="catalog.js"></script>
+<script>
+const {COLORS:C,TOPS,OUTERS,PANTS,updated}=window.FITLAB_CATALOG;
+document.getElementById("cat-date").textContent=updated;
+const CAT={inner:TOPS,outer:OUTERS,pants:PANTS};
+
+/* ---------- 身體 ---------- */
+const EXAMPLE={height:176,weight:80,chest:100,waist:90,belly:94,hip:100,sw:46,arm:59,neck:40,upper:31,thigh:58,calf:38,inseam:79,hps:148,bellyH:105,knee:50,calfH:33};
+const FIELDS=[["height","身高"],["weight","體重"],["chest","胸圍"],["belly","腹圍（最突出處）"],["waist","腰圍（褲頭高度）"],["hip","臀圍"],["sw","肩寬"],["arm","臂長"],["neck","頸圍"],["upper","上臂圍"],["thigh","大腿圍"],["calf","小腿圍"],["inseam","股下"],["hps","肩頸點離地"],["bellyH","肚子最突出處離地"],["knee","膝蓋離地"],["calfH","小腿最粗處離地"]];
+const SHRINK={chest:.6,waist:1.0,belly:1.1,hip:.6,thigh:.4,upper:.25,neck:.2,calf:.15};
+const LS={get(k,d){try{const v=localStorage.getItem("fitlab."+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("fitlab."+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem("fitlab."+k)}catch(e){}}};
+let BODY0=LS.get("body",null), MINE=!!BODY0; if(!BODY0)BODY0={...EXAMPLE};
+let OWN=LS.get("own",{}), OUTFITS=LS.get("outfits",[]);
+let B={...BODY0};
+function fillDerived(b){const H=b.height;b.hps=b.hps||H*.835;b.bellyH=b.bellyH||H*.58;b.knee=b.knee||H*.285;b.calfH=b.calfH||H*.185;b.inseam=b.inseam||H*.45;return b}
+
+/* ---------- 尺碼建議 ---------- */
+function recSize(slot,id){const it=CAT[slot][id];if(!it||!it.sizes)return null;const sz=Object.keys(it.sizes);
+  if(slot==="inner"){return sz.find(s=>{const g=it.sizes[s];return 2*g.cw-B.belly>=6&&B.hps-g.L<=B.inseam-2})||sz.find(s=>2*it.sizes[s].cw-B.belly>=6)||sz[sz.length-1]}
+  if(slot==="outer"){return sz.find(s=>2*it.sizes[s].cw-B.chest>=15)||sz[sz.length-1]}
+  return sz.find(s=>{const g=it.sizes[s];return g.h-B.hip>=6&&2*g.th-B.thigh>=8})||sz[sz.length-1]}
+function sizeFor(slot,id){const it=CAT[slot][id];if(!it||!it.sizes)return null;return OWN[id]||recSize(slot,id)}
+
+const PRESETS=[
+ {n:"紮＋敞開襯衫",inner:["dry359075",null,"CREAM",true],outer:["uq486614",null,"OLIVE"],pants:["p359784",null,"NEAR-BLACK NAVY"]},
+ {n:"格紋外層",inner:["dry359075",null,"DARK BROWN",true],outer:["fl360389",null,"WINE"],pants:["p362243",null,"DARK GRAY"]},
+ {n:"牛仔褲",inner:["dry359075",null,"DARK BROWN",true],outer:["s352975",null,"LIGHT GRAY"],pants:["p360514",null,"BLUE"]},
+ {n:"開襟外套",inner:["ls361524",null,"LIGHT GRAY",true],outer:["cd360408",null,"BROWN"],pants:["p360400",null,"OLIVE"]},
+ {n:"不紮",inner:["tee349488",null,"GRAY",false],outer:["none",null,null],pants:["p359784",null,"NEAR-BLACK NAVY"]}
+];
+let S;
+function applyOutfit(p){const mk=(slot,a,extra)=>({id:a[0],size:a[1]||sizeFor(slot,a[0]),color:a[2]||((CAT[slot][a[0]].colors||[])[0]),...extra});
+  S={inner:mk("inner",p.inner,{tuck:p.inner[3]!==false}),outer:mk("outer",p.outer,{}),pants:mk("pants",p.pants,{})};
+  for(const k of["inner","outer","pants"]){const it=CAT[k][S[k].id];if(it&&it.sizes&&!it.sizes[S[k].size])S[k].size=sizeFor(k,S[k].id)}}
+
+/* ---------- 幾何 ---------- */
+function ellB(Cc,r){return Cc/(Math.PI*(3*(r+1)-Math.sqrt((3*r+1)*(r+3))))}
+function perim(a,b){return Math.PI*(3*(a+b)-Math.sqrt((3*a+b)*(a+3*b)))}
+const N=48;
+function ringPts(a,b,z,th0=0,th1=Math.PI*2,n=N){const p=[];for(let i=0;i<=n;i++){const t=th0+(th1-th0)*i/n;p.push([a*Math.sin(t),z+b*Math.cos(t)])}return p}
+function loft(rings,cx=0){const n=rings[0].pts.length,pos=[],uv=[],idx=[];
+  rings.forEach(r=>r.pts.forEach((p,i)=>{pos.push(p[0]+cx,r.y,p[1]);uv.push(i/(n-1)*4,r.y/18)}));
+  for(let j=0;j<rings.length-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d)}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
+const lerp=(a,b,t)=>a+(b-a)*t;
+function sampler(list){return y=>{if(y>=list[0].y)return list[0];for(let i=0;i<list.length-1;i++){const p=list[i],q=list[i+1];if(y<=p.y&&y>=q.y){const t=(p.y-y)/((p.y-q.y)||1);return{y,a:lerp(p.a,q.a,t),b:lerp(p.b,q.b,t),z:lerp(p.z,q.z,t)}}}return list[list.length-1]}}
+function rc(y,Cc,r,z){const b=ellB(Cc,r);return{y,a:b*r,b,z}}
+const hipY=()=>B.inseam+13.5, waistRingY=()=>B.inseam+31.5;
+
+function bodyModel(){
+  const H=B.height,h=B.hps;
+  const torso=[rc(h+9,B.neck*.95,1.1,-1.5),rc(h,B.neck*1.05,1.15,-1.5),{y:h-3,a:B.sw/2-1,b:9.5,z:-.5},{y:h-8,a:B.sw/2-1.5,b:11.5,z:0},
+    rc(h-16,B.chest,1.32,.5),rc(h-28,(B.chest+B.belly)/2,1.22,1.5),rc(waistRingY(),B.waist,1.12,3),rc(B.bellyH,B.belly,1.1,3.6),
+    rc((B.bellyH+hipY())/2,(B.belly+B.hip)/2,1.18,1.5),rc(hipY(),B.hip,1.3,-.5),rc(B.inseam+5.5,B.hip*.92,1.45,0),rc(B.inseam+1.5,B.hip*.78,1.6,0)].sort((p,q)=>q.y-p.y);
+  const legX=rc(0,B.hip,1.3,0).a*.48, ank=H*.059;
+  const leg=[{y:B.inseam+6.5,C:B.thigh*1.05},{y:B.inseam-3,C:B.thigh},{y:(B.inseam+B.knee)/2,C:(B.thigh+B.calf*.9)/2},{y:B.knee,C:B.calf*.9},{y:(B.knee+B.calfH)/2,C:B.calf*.94},{y:B.calfH,C:B.calf},{y:B.calfH*.65,C:B.calf*.74},{y:ank,C:24},{y:ank*.6,C:23}].map(o=>rc(o.y,o.C,1.06,0));
+  return{torso,ts:sampler(torso),leg,ls:sampler(leg),legXat:y=>lerp(legX*.88,legX,Math.min(1,Math.max(0,(y-6)/(B.inseam+6))))}}
+let M;
+
+/* ---------- three.js ---------- */
+const cv=document.getElementById("cv");
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(30,1,1,2000);
+const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.minDistance=120;ctl.maxDistance=600;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f88,.75));
+const key=new THREE.DirectionalLight(0xffffff,.75);key.position.set(120,260,220);scene.add(key);
+const rim=new THREE.DirectionalLight(0xffffff,.35);rim.position.set(-200,150,-160);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(60,48),new THREE.MeshStandardMaterial({color:0x9aa096,roughness:1,transparent:true,opacity:.25}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+let group=new THREE.Group();scene.add(group);
+function setView(v){const d=360,ty=B.height*.53,y=ty+8;const p={front:[0,y,d],side:[d,y,0],back:[0,y,-d],"34":[d*.62,y+10,d*.78]}[v];cam.position.set(...p);ctl.target.set(0,ty,0);ctl.update()}
+function resize(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(cv);
+function mat(hex,o={}){const m=new THREE.MeshStandardMaterial({color:new THREE.Color(hex),roughness:o.rough??.92,metalness:0,side:THREE.DoubleSide});if(o.map)m.map=o.map;return m}
+function plaidTex(base){const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");g.fillStyle=base;g.fillRect(0,0,128,128);
+  g.globalAlpha=.35;g.fillStyle="#111";for(let i=0;i<128;i+=32){g.fillRect(i,0,12,128);g.fillRect(0,i,128,12)}
+  g.globalAlpha=.5;g.fillStyle="#d9c9a0";for(let i=20;i<128;i+=32){g.fillRect(i,0,2,128);g.fillRect(0,i,128,2)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+const SKIN="#c9bfb3";
+function armFrame(s){const ang=12*Math.PI/180,o=new THREE.Vector3(s*(B.sw/2-2.5),B.hps-6,0),d=new THREE.Vector3(s*Math.sin(ang),-Math.cos(ang),0),u=new THREE.Vector3(s*Math.cos(ang),Math.sin(ang),0),w=new THREE.Vector3(0,0,1);return{o,d,u,w}}
+const ARM=()=>{const a=B.arm;return[[0,B.upper*1.1],[a*.11,B.upper],[a*.33,B.upper*.92],[a*.54,B.upper*.82],[a*.74,B.upper*.77],[a-2,B.upper*.52],[a,B.upper*.52]]};
+function armC(t){const p=ARM();for(let i=0;i<p.length-1;i++)if(t<=p[i+1][0]){const k=(t-p[i][0])/(p[i+1][0]-p[i][0]);return lerp(p[i][1],p[i+1][1],k)}return p[p.length-1][1]}
+function tubeAlong(s,prof,matl){const f=armFrame(s),n=24,pos=[],idx=[];
+  prof.forEach(([t,Cc])=>{const r=Cc/(2*Math.PI);for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;const p=f.o.clone().addScaledVector(f.d,t).addScaledVector(f.u,Math.sin(a)*r).addScaledVector(f.w,Math.cos(a)*r*1.05);pos.push(p.x,p.y,p.z)}});
+  for(let j=0;j<prof.length-1;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;idx.push(a,c,b,b,c,d)}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return new THREE.Mesh(g,matl)}
+function addBody(){const sk=mat(SKIN,{rough:.8});
+  group.add(new THREE.Mesh(loft(M.torso.map(r=>({y:r.y,pts:ringPts(r.a,r.b,r.z)}))),sk));
+  for(const s of[-1,1]){group.add(new THREE.Mesh(loft(M.leg.map(r=>({y:r.y,pts:ringPts(r.a,r.b,0).map(([x,z])=>[x+s*M.legXat(r.y),z])}))),sk));
+    group.add(tubeAlong(s,ARM(),sk));const f=armFrame(s);const hd=new THREE.Mesh(new THREE.SphereGeometry(4.2,16,12),sk);hd.scale.set(.7,1.8,1.1);hd.position.copy(f.o.clone().addScaledVector(f.d,B.arm+7));group.add(hd)}
+  const hs=B.height/170;const head=new THREE.Mesh(new THREE.SphereGeometry(10*hs,32,24),sk);head.scale.set(.92,1.12,1);head.position.set(0,B.hps+17.5*hs,.5);group.add(head)}
+function curPants(){const it=PANTS[S.pants.id];return it.sizes[S.pants.size]}
+const waistY=g=>B.inseam+(g?g.rise:30)-2;
+function topShell(g,opt,layer){const sh=g.sh??(B.sw+2),off=layer?2.2:1.1,hemY=B.hps-g.L;
+  const tuck=opt.tuck&&layer===0,wy=waistY(curPants()),endY=tuck?Math.max(hemY,wy-4):hemY,rings=[],Cg=2*g.cw+(layer?3:0);
+  for(let y=B.hps-1;y>=endY-0.01;y-=2.5){const r=M.ts(y);let a,b,z=r.z;
+    if(y>B.hps-9){a=Math.max(r.a+off,y>B.hps-5?lerp(9,Math.max(sh/2,r.a+off),(B.hps-1-y)/4):Math.max(sh/2,r.a+off));b=r.b+off+.5}
+    else{const ratio=lerp(r.a/r.b,1.28,.5);const bb=ellB(Math.max(Cg,perim(r.a,r.b)+3+off),ratio);a=Math.max(bb*ratio,r.a+off);b=Math.max(bb,r.b+off);const front=r.z+r.b+off;if(z+b<front)z=front-b}
+    if(tuck&&y<wy+4){a+=1.2;b+=1}
+    rings.push({y,a,b,z})}
+  if(!tuck){const last=rings[rings.length-1];rings.push({...last,y:hemY})}
+  return{rings,hemY,tuck}}
+function addTop(item,sel,layer){const g=item.sizes[sel.size];if(!g)return null;const T=topShell(g,sel,layer);
+  const m=mat(C[sel.color]||"#999",{rough:item.leather?.45:item.knit?.98:.9,map:item.plaid?plaidTex(C[sel.color]):null});
+  let rings;if(layer===1){const top=B.hps-7;rings=T.rings.map(r=>{const k=Math.min(1,Math.max(0,(top-r.y)/((top-T.hemY)||1)));const gap=lerp(.08,.62,Math.sqrt(k));return{y:r.y,pts:ringPts(r.a,r.b,r.z,gap,Math.PI*2-gap)}})}
+  else rings=T.rings.map(r=>({y:r.y,pts:ringPts(r.a,r.b,r.z)}));
+  group.add(new THREE.Mesh(loft(rings),m));
+  const tEnd=Math.max(4,(g.yk??((g.sh??B.sw)/2+20))-B.sw/2),short=item.sleeve==="short",add=layer?14:(short?9:5);
+  for(const s of[-1,1]){const prof=[],end=Math.min(tEnd,B.arm+3);for(let t=0;t<=end;t+=2)prof.push([t,armC(t)+add]);
+    if(prof[prof.length-1][0]<end)prof.push([end,armC(Math.min(end,B.arm))+add]);if(tEnd>B.arm+3)prof.push([B.arm+3,armC(B.arm)+add+4]);
+    group.add(tubeAlong(s,prof,m))}
+  return T}
+function addPants(item,sel){const g=item.sizes[sel.size];const m=mat(C[sel.color]||"#333",{rough:item.denim?.97:.9});const wy=waistY(g),hy=hipY(),rings=[];
+  for(let y=wy;y>=B.inseam-1.5;y-=2){const r=M.ts(Math.max(y,B.inseam+1.5));const ins=y>wy-12?3.2:1.4;
+    const target=y>hy+3?lerp(perim(r.a+ins,r.b+ins),g.h,(wy-y)/((wy-hy)||1)):g.h*lerp(1,.9,(hy-y)/11);
+    const ratio=r.a/r.b;let b=ellB(Math.max(target,perim(r.a+ins,r.b+ins)),ratio);const a=Math.max(b*ratio,r.a+ins);b=Math.max(b,r.b+ins);let z=r.z;if(z+b<r.z+r.b+ins)z=r.z+r.b+ins-b;rings.push({y,pts:ringPts(a,b,z)})}
+  group.add(new THREE.Mesh(loft(rings),m));
+  const hemY=Math.max(1.2,B.inseam-g.ins),stack=g.ins-B.inseam;
+  for(const s of[-1,1]){const lr=[];for(let y=B.inseam+7.5;y>=hemY-0.01;y-=2.5){const body=M.ls(Math.min(y,B.inseam+6.5));const t=Math.min(1,Math.max(0,(B.inseam-3-y)/((B.inseam-3-hemY)||1)));
+      let Cg=y>B.inseam-3?2*g.th*1.04:lerp(2*g.th,2*g.hem,Math.pow(t,1.15));Cg=Math.max(Cg,perim(body.a,body.b)+2.5);if(stack>0&&y<6)Cg+=stack*.8;
+      const bb=ellB(Cg,1.04),cx=s*(M.legXat(Math.max(y,6))+Math.max(0,bb-body.b)*.25);lr.push({y,pts:ringPts(bb*1.04,bb,0).map(([x,z])=>[x+cx,z])})}
+    const last=lr[lr.length-1];if(last.y>hemY)lr.push({y:hemY,pts:last.pts});group.add(new THREE.Mesh(loft(lr),m))}
+  const br=M.ts(wy-2);group.add(new THREE.Mesh(loft([{y:wy-.5,pts:ringPts(br.a+3.8,br.b+3.8,br.z+.3)},{y:wy-4,pts:ringPts(br.a+3.8,br.b+3.8,br.z+.3)}]),mat("#2a211b",{rough:.5})));
+  return{wy,hemY,stack}}
+function addShoes(){const m=mat("#151515",{rough:.4});for(const s of[-1,1]){const x=s*M.legXat(6);const sh=new THREE.Mesh(new THREE.BoxGeometry(10,6,27),m);sh.position.set(x,3,5);group.add(sh);const heel=new THREE.Mesh(new THREE.BoxGeometry(9,2.5,7),m);heel.position.set(x,1.2,-5);group.add(heel)}}
+function hLine(y,color){return new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-34,y,26),new THREE.Vector3(34,y,26),new THREE.Vector3(34,y,-26)]),new THREE.LineBasicMaterial({color}))}
+
+let showLines=true,bodyOnly=false;
+function build(){scene.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose()});group=new THREE.Group();scene.add(group);
+  M=bodyModel();addBody();addShoes();let P=null,TI=null,TO=null;
+  if(!bodyOnly){P=addPants(PANTS[S.pants.id],S.pants);if(S.inner.id!=="none")TI=addTop(TOPS[S.inner.id],S.inner,0);if(S.outer.id!=="none")TO=addTop(OUTERS[S.outer.id],S.outer,1)}
+  if(showLines){group.add(hLine(B.inseam,0xc0392b));group.add(hLine(B.bellyH,0xd68a1c))}
+  readout(P,TI,TO)}
+function rel(y){const d=y-B.inseam;return d>=0?`胯下上方 ${d.toFixed(1)}`:`胯下下方 ${(-d).toFixed(1)}`}
+function readout(P,TI,TO){const r=[];const add=(k,v,c="")=>r.push(`<div><b>${k}</b><span class="num ${c}">${v}</span></div>`);
+  if(TI){const g=TOPS[S.inner.id].sizes[S.inner.size],be=2*g.cw-B.belly;add("內層 胸／腹放鬆",`+${(2*g.cw-B.chest).toFixed(1)} ／ +${be.toFixed(1)}`,be<4?"bad":"ok");
+    if(S.inner.tuck){const ok=TI.hemY<=B.inseam-2;add("紮：下襬位置",rel(TI.hemY),ok?"ok":"bad");if(!ok)r.push('<p class="note bad">下襬不夠低，一抬手就容易跑出來。</p>')}
+    else{const ok=TI.hemY>=B.inseam+2&&TI.hemY<=B.bellyH-5;add("不紮：下襬位置",rel(TI.hemY),ok?"ok":"bad");if(TI.hemY<B.inseam+2)r.push('<p class="note bad">下襬過胯，腿看起來從下襬才開始。</p>');else if(TI.hemY>B.bellyH-5)r.push('<p class="note bad">下襬停在肚子附近，會往外翹。</p>')}}
+  if(TO){const g=OUTERS[S.outer.id].sizes[S.outer.size];add("外層 胸放鬆",`+${(2*g.cw-B.chest).toFixed(1)}`);add("外層 下襬",rel(TO.hemY),TO.hemY>=B.inseam-3?"ok":"bad");if(g.sh)add("肩線",g.sh-B.sw>4?`落肩 ${(g.sh/2-B.sw/2).toFixed(1)} cm`:"接近肩頭")}
+  if(P){const g=curPants(),it=PANTS[S.pants.id];add("褲 臀／大腿放鬆",`+${(g.h-B.hip).toFixed(1)} ／ +${(2*g.th-B.thigh).toFixed(1)}`);add("褲長",P.stack>0?`堆在鞋上 ${P.stack.toFixed(1)}`:`露出 ${(-P.stack).toFixed(1)}`,P.stack>4?"bad":"");
+    if(g.w<B.waist-2)r.push(`<p class="note">${it.elastic?"鬆緊腰，":""}標示腰圍 ${g.w}，比你的 ${B.waist.toFixed(0)} 小${it.elastic?"，靠鬆緊撐開":"，要確認褲頭有沒有鬆緊"}。</p>`)}
+  document.getElementById("read").innerHTML=r.join("")||'<p class="note">只顯示人台。</p>'}
+
+/* ---------- 面板 ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function slotHTML(key,label){const obj=CAT[key],sel=S[key],it=obj[sel.id],sizes=it.sizes?Object.keys(it.sizes):[],rec=recSize(key,sel.id);
+  const tag=s=>s===OWN[sel.id]?"（我的）":s===rec?"（建議）":"";
+  return `<div class="slot"><label for="${key}-item">${label}</label><select id="${key}-item">${Object.entries(obj).map(([k,v])=>`<option value="${k}"${k===sel.id?" selected":""}>${OWN[k]?"● ":""}${esc(v.name)}</option>`).join("")}</select>
+   <select id="${key}-size" aria-label="${label}尺碼" ${sizes.length?"":"disabled"}>${sizes.map(s=>`<option value="${s}"${s===sel.size?" selected":""}>${s}${tag(s)}</option>`).join("")}</select>
+   <div class="row2">${(it.colors||[]).map(c=>`<button class="sw" title="${c}" aria-label="${c}" aria-pressed="${c===sel.color}" data-slot="${key}" data-c="${c}" style="background:${C[c]}"></button>`).join("")}
+   ${key==="inner"&&sel.id!=="none"?`<button class="chip" id="tuck" aria-pressed="${sel.tuck}">${sel.tuck?"紮進去":"不紮"}</button>`:""}
+   ${sizes.length?`<label class="own"><input type="checkbox" id="own-${key}" ${OWN[sel.id]===sel.size?"checked":""}>我有這件（${sel.size}）</label>`:""}</div></div>`}
+function renderSlots(){const el=document.getElementById("slots");el.innerHTML='<h2>單品</h2>'+slotHTML("inner","上衣")+slotHTML("outer","外層")+slotHTML("pants","褲子")+'<p class="note">● 是你標記「我有」的衣服。</p>';
+  for(const key of["inner","outer","pants"]){
+    document.getElementById(key+"-item").onchange=e=>{const id=e.target.value,it=CAT[key][id];S[key]={...S[key],id,size:sizeFor(key,id),color:(it.colors||[])[0]};renderSlots();build()};
+    document.getElementById(key+"-size").onchange=e=>{S[key].size=e.target.value;renderSlots();build()};
+    const o=document.getElementById("own-"+key);if(o)o.onchange=e=>{if(e.target.checked)OWN[S[key].id]=S[key].size;else delete OWN[S[key].id];LS.set("own",OWN);renderSlots()}}
+  el.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{S[b.dataset.slot].color=b.dataset.c;renderSlots();build()});
+  const t=document.getElementById("tuck");if(t)t.onclick=()=>{S.inner.tuck=!S.inner.tuck;renderSlots();build()}}
+function renderPresets(active){const all=[...OUTFITS.map((o,i)=>({...o,mine:i})),...PRESETS];
+  document.getElementById("presets").innerHTML=all.map((p,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===active}">${p.mine!=null?"★ ":""}${esc(p.n)}</button>${p.mine!=null?`<button class="btn" data-del="${p.mine}" aria-label="刪除 ${esc(p.n)}" title="刪除">×</button>`:""}`).join("");
+  document.querySelectorAll("#presets .chip").forEach(b=>b.onclick=()=>{applyOutfit(all[+b.dataset.i]);renderPresets(+b.dataset.i);renderSlots();build()});
+  document.querySelectorAll("#presets [data-del]").forEach(b=>b.onclick=()=>{OUTFITS.splice(+b.dataset.del,1);LS.set("outfits",OUTFITS);renderPresets(-1)})}
+document.getElementById("outfit-save").onclick=()=>{const n=document.getElementById("outfit-name").value.trim(),err=document.getElementById("outfit-err");
+  if(!n){err.textContent="先幫這套取個名字。";err.hidden=false;return}err.hidden=true;
+  OUTFITS.unshift({n,inner:[S.inner.id,S.inner.size,S.inner.color,S.inner.tuck],outer:[S.outer.id,S.outer.size,S.outer.color],pants:[S.pants.id,S.pants.size,S.pants.color]});LS.set("outfits",OUTFITS);document.getElementById("outfit-name").value="";renderPresets(0)};
+document.getElementById("outfit-name").oninput=()=>{document.getElementById("outfit-err").hidden=true};
+
+/* ---------- 我的資料 ---------- */
+function bodyForm(){document.getElementById("bodyform").innerHTML=FIELDS.map(([k,l])=>`<label>${l}<input type="number" step="0.5" id="bf-${k}" value="${MINE&&BODY0[k]!=null?BODY0[k]:""}" placeholder="${EXAMPLE[k]}"></label>`).join("")}
+function fromProfile(j){const c=j.current||j;const m={height:"height",weight:"weight",chest:"chest",waist:"waist",belly:"belly",hip:"hip",shoulder_width:"sw",arm_length:"arm",neck:"neck",upper_arm:"upper",thigh:"thigh",calf:"calf",inseam:"inseam",hps_height:"hps",belly_height:"bellyH",knee_height:"knee",calf_peak_height:"calfH"};
+  const b={};for(const k in m)if(typeof c[k]==="number")b[m[k]]=c[k];return b}
+function validBody(b){for(const k of["height","weight","chest","waist","belly","hip","sw","arm","neck","upper","thigh","calf","inseam"])if(!(typeof b[k]==="number"&&b[k]>0))return k;if(b.height<120||b.height>220)return"height";return null}
+function setBody(b){BODY0=fillDerived({...b});MINE=true;LS.set("body",BODY0);B={...BODY0};afterBody()}
+function afterBody(){const w=BODY0.weight,kg=document.getElementById("kg");kg.min=Math.round(w-14);kg.max=Math.round(w+6);kg.value=w;document.getElementById("kgv").textContent=w+" kg";
+  const who=document.getElementById("who");who.textContent=MINE?"你的人台":"範例人台";who.className="badge"+(MINE?" mine":"");
+  document.getElementById("mystatus").textContent=MINE?`使用你的數據：身高 ${BODY0.height}、體重 ${BODY0.weight}、胸 ${BODY0.chest}、腹 ${BODY0.belly}。`:"目前是虛構的範例人台。匯入或填入你的數字，就會換成你的身形。";
+  bodyForm();for(const k of["inner","outer","pants"]){if(!OWN[S[k].id]&&CAT[k][S[k].id].sizes)S[k].size=recSize(k,S[k].id)}renderPresets(-1);renderSlots();setView("34");build()}
+const FIELD_NAME=Object.fromEntries(FIELDS);
+function doImport(text){const err=document.getElementById("imp-err");err.hidden=true;let j;
+  try{j=JSON.parse(text)}catch(e){err.textContent="看不懂這段內容。請貼上完整的 JSON（以 { 開頭、} 結尾）。";err.hidden=false;return}
+  let body=j.body||fromProfile(j);const bad=validBody(body);
+  if(bad){err.textContent=`缺少或不合理的欄位：${FIELD_NAME[bad]||bad}。`;err.hidden=false;return}
+  if(j.own&&typeof j.own==="object"){OWN={};for(const [k,v] of Object.entries(j.own))if(typeof v==="string")OWN[k]=v;LS.set("own",OWN)}
+  if(Array.isArray(j.outfits)){OUTFITS=j.outfits.filter(o=>o&&o.n&&o.inner&&o.outer&&o.pants&&TOPS[o.inner[0]]&&OUTERS[o.outer[0]]&&PANTS[o.pants[0]]);LS.set("outfits",OUTFITS)}
+  setBody(body);document.getElementById("d-import").open=false;document.getElementById("imp-text").value=""}
+document.getElementById("imp-go").onclick=()=>doImport(document.getElementById("imp-text").value);
+document.getElementById("imp-file").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>doImport(String(rd.result));rd.readAsText(f);e.target.value=""};
+document.getElementById("imp-text").oninput=()=>{document.getElementById("imp-err").hidden=true};
+document.getElementById("body-save").onclick=()=>{const b={};for(const [k] of FIELDS){const v=parseFloat(document.getElementById("bf-"+k).value);if(!isNaN(v))b[k]=v}
+  const err=document.getElementById("body-err"),bad=validBody(b);if(bad){err.textContent=`請填入「${FIELD_NAME[bad]}」。`;err.hidden=false;return}err.hidden=true;setBody(b);document.getElementById("d-edit").open=false};
+document.getElementById("exp-copy").onclick=async()=>{const msg=document.getElementById("exp-msg"),txt=JSON.stringify({body:BODY0,own:OWN,outfits:OUTFITS});
+  try{await navigator.clipboard.writeText(txt);msg.textContent="已複製，可以貼到備忘錄保存，或貼到另一台裝置匯入。"}catch(e){document.getElementById("imp-text").value=txt;document.getElementById("d-import").open=true;msg.textContent="無法直接複製，已把內容放進上方「匯入資料」的框裡，請手動全選複製。"}msg.hidden=false};
+document.getElementById("clear-ask").onclick=()=>{document.getElementById("clear-yes").hidden=false};
+document.getElementById("clear-yes").onclick=()=>{LS.del("body");LS.del("own");LS.del("outfits");OWN={};OUTFITS=[];MINE=false;BODY0={...EXAMPLE};B={...BODY0};document.getElementById("clear-yes").hidden=true;
+  const msg=document.getElementById("exp-msg");msg.textContent="已清除，回到範例人台。";msg.hidden=false;afterBody()};
+
+document.querySelectorAll(".views button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
+document.getElementById("kg").oninput=e=>{const w=+e.target.value;document.getElementById("kgv").textContent=w+" kg";const dw=w-BODY0.weight;B={...BODY0,weight:w};for(const k in SHRINK)B[k]=BODY0[k]+SHRINK[k]*dw;build()};
+document.getElementById("t-lines").onclick=e=>{showLines=!showLines;e.currentTarget.setAttribute("aria-pressed",String(showLines));document.getElementById("legend").hidden=!showLines;build()};
+document.getElementById("t-body").onclick=e=>{bodyOnly=!bodyOnly;e.currentTarget.setAttribute("aria-pressed",String(bodyOnly));build()};
+
+BODY0=fillDerived(BODY0);B={...BODY0};
+applyOutfit(OUTFITS[0]||PRESETS[0]);resize();afterBody();renderPresets(0);
+(function loop(){ctl.update();renderer.render(scene,cam);requestAnimationFrame(loop)})();
+</script>
+</body>
+</html>
