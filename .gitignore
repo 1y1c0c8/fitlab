@@ -6,3 +6,5 @@ data/profile.json
 data/garments/
 data/private/
 web/tonight.html
+
+.claude/
