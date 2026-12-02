@@ -156,7 +156,7 @@ const CAT={inner:TOPS,outer:OUTERS,pants:PANTS};
 /* ---------- 身體 ---------- */
 const EXAMPLE={height:176,weight:80,chest:100,waist:90,belly:94,hip:100,sw:46,arm:59,neck:40,upper:31,thigh:58,calf:38,inseam:79,hps:148,bellyH:105,knee:50,calfH:33};
 const FIELDS=[["height","身高"],["weight","體重"],["chest","胸圍"],["belly","腹圍（最突出處）"],["waist","腰圍（褲頭高度）"],["hip","臀圍"],["sw","肩寬"],["arm","臂長"],["neck","頸圍"],["upper","上臂圍"],["thigh","大腿圍"],["calf","小腿圍"],["inseam","股下"],["hps","肩頸點離地"],["bellyH","肚子最突出處離地"],["knee","膝蓋離地"],["calfH","小腿最粗處離地"]];
-const SHRINK={chest:.6,waist:1.0,belly:1.1,hip:.6,thigh:.4,upper:.25,neck:.2,calf:.15};
+const SHRINK={chest:.6,waist:1.0,pw:1.0,belly:1.1,hip:.6,thigh:.4,upper:.25,neck:.2,calf:.15};
 const LS={get(k,d){try{const v=localStorage.getItem("fitlab."+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("fitlab."+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem("fitlab."+k)}catch(e){}}};
 let BODY0=LS.get("body",null), MINE=!!BODY0; if(!BODY0)BODY0={...EXAMPLE};
 let OWN=LS.get("own",{}), OUTFITS=LS.get("outfits",[]);
@@ -167,7 +167,8 @@ function fillDerived(b){const H=b.height;b.hps=b.hps||H*.835;b.bellyH=b.bellyH||
 function recSize(slot,id){const it=CAT[slot][id];if(!it||!it.sizes)return null;const sz=Object.keys(it.sizes);
   if(slot==="inner"){return sz.find(s=>{const g=it.sizes[s];return 2*g.cw-B.belly>=6&&B.hps-g.L<=B.inseam-2})||sz.find(s=>2*it.sizes[s].cw-B.belly>=6)||sz[sz.length-1]}
   if(slot==="outer"){return sz.find(s=>2*it.sizes[s].cw-B.chest>=15)||sz[sz.length-1]}
-  return sz.find(s=>{const g=it.sizes[s];return g.h-B.hip>=6&&2*g.th-B.thigh>=8&&(it.elastic||g.w==null||g.w>=B.waist-4)})||sz[sz.length-1]}
+  return sz.find(s=>{const g=it.sizes[s];return g.h-B.hip>=6&&2*g.th-B.thigh>=8&&(it.elastic||g.w==null||g.w>=pantsWaist())})||sz[sz.length-1]}
+function pantsWaist(){return B.pw??(B.waist-4)}
 function sizeFor(slot,id){const it=CAT[slot][id];if(!it||!it.sizes)return null;return OWN[id]||recSize(slot,id)}
 
 const PRESETS=[
@@ -317,7 +318,7 @@ function readout(P,TI,TO){const r=[];const add=(k,v,c="")=>r.push(`<div><b>${k}<
     else{const ok=TI.hemY>=B.inseam+2&&TI.hemY<=B.bellyH-5;add("不紮：下襬位置",rel(TI.hemY),ok?"ok":"bad");if(TI.hemY<B.inseam+2)r.push('<p class="note bad">下襬過胯，腿看起來從下襬才開始。</p>');else if(TI.hemY>B.bellyH-5)r.push('<p class="note bad">下襬停在肚子附近，會往外翹。</p>')}}
   if(TO){const g=OUTERS[S.outer.id].sizes[S.outer.size];add("外層 胸放鬆",`+${(2*g.cw-B.chest).toFixed(1)}`);add("外層 下襬",rel(TO.hemY),TO.hemY>=B.inseam-3?"ok":"bad");if(g.sh)add("肩線",g.sh-B.sw>4?`落肩 ${(g.sh/2-B.sw/2).toFixed(1)} cm`:"接近肩頭")}
   if(P){const g=curPants(),it=PANTS[S.pants.id];add("褲 臀／大腿放鬆",`+${(g.h-B.hip).toFixed(1)} ／ +${(2*g.th-B.thigh).toFixed(1)}`);add("褲長",P.stack>0?`堆在鞋上 ${P.stack.toFixed(1)}`:`露出 ${(-P.stack).toFixed(1)}`,P.stack>4?"bad":"");
-    if(g.w<B.waist-2)r.push(`<p class="note">${it.elastic?"鬆緊腰，":""}標示腰圍 ${g.w}，比你的 ${B.waist.toFixed(0)} 小${it.elastic?"，靠鬆緊撐開":"，要確認褲頭有沒有鬆緊"}。</p>`)}
+    if(g.w<pantsWaist()-2)r.push(`<p class="note">${it.elastic?"鬆緊腰，":""}標示腰圍 ${g.w}，比你穿褲頭的位置 ${pantsWaist().toFixed(0)} 小${it.elastic?"，靠鬆緊撐開":"，要確認褲頭有沒有鬆緊"}。</p>`)}
   document.getElementById("read").innerHTML=r.join("")||'<p class="note">只顯示人台。</p>'}
 
 /* ---------- 面板 ---------- */
@@ -347,7 +348,7 @@ document.getElementById("outfit-name").oninput=()=>{document.getElementById("out
 
 /* ---------- 我的資料 ---------- */
 function bodyForm(){document.getElementById("bodyform").innerHTML=FIELDS.map(([k,l])=>`<label>${l}<input type="number" step="0.5" id="bf-${k}" value="${MINE&&BODY0[k]!=null?BODY0[k]:""}" placeholder="${EXAMPLE[k]}"></label>`).join("")}
-function fromProfile(j){const c=j.current||j;const m={height:"height",weight:"weight",chest:"chest",waist:"waist",belly:"belly",hip:"hip",shoulder_width:"sw",arm_length:"arm",neck:"neck",upper_arm:"upper",thigh:"thigh",calf:"calf",inseam:"inseam",hps_height:"hps",belly_height:"bellyH",knee_height:"knee",calf_peak_height:"calfH"};
+function fromProfile(j){const c=j.current||j;const m={height:"height",weight:"weight",chest:"chest",waist:"waist",belly:"belly",hip:"hip",shoulder_width:"sw",arm_length:"arm",neck:"neck",upper_arm:"upper",thigh:"thigh",calf:"calf",inseam:"inseam",hps_height:"hps",belly_height:"bellyH",knee_height:"knee",calf_peak_height:"calfH",pants_waist:"pw"};
   const b={};for(const k in m)if(typeof c[k]==="number")b[m[k]]=c[k];return b}
 function validBody(b){for(const k of["height","weight","chest","waist","belly","hip","sw","arm","neck","upper","thigh","calf","inseam"])if(!(typeof b[k]==="number"&&b[k]>0))return k;if(b.height<120||b.height>220)return"height";return null}
 function setBody(b){BODY0=fillDerived({...b});MINE=true;LS.set("body",BODY0);B={...BODY0};afterBody()}
@@ -375,7 +376,7 @@ document.getElementById("clear-yes").onclick=()=>{LS.del("body");LS.del("own");L
   const msg=document.getElementById("exp-msg");msg.textContent="已清除，回到範例人台。";msg.hidden=false;afterBody()};
 
 document.querySelectorAll(".views button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
-document.getElementById("kg").oninput=e=>{const w=+e.target.value;document.getElementById("kgv").textContent=w+" kg";const dw=w-BODY0.weight;B={...BODY0,weight:w};for(const k in SHRINK)B[k]=BODY0[k]+SHRINK[k]*dw;build()};
+document.getElementById("kg").oninput=e=>{const w=+e.target.value;document.getElementById("kgv").textContent=w+" kg";const dw=w-BODY0.weight;B={...BODY0,weight:w};for(const k in SHRINK)if(BODY0[k]!=null)B[k]=BODY0[k]+SHRINK[k]*dw;build()};
 document.getElementById("t-lines").onclick=e=>{showLines=!showLines;e.currentTarget.setAttribute("aria-pressed",String(showLines));document.getElementById("legend").hidden=!showLines;build()};
 document.getElementById("t-body").onclick=e=>{bodyOnly=!bodyOnly;e.currentTarget.setAttribute("aria-pressed",String(bodyOnly));build()};
 
