@@ -171,11 +171,11 @@ function recSize(slot,id){const it=CAT[slot][id];if(!it||!it.sizes)return null;c
 function sizeFor(slot,id){const it=CAT[slot][id];if(!it||!it.sizes)return null;return OWN[id]||recSize(slot,id)}
 
 const PRESETS=[
- {n:"紮＋敞開襯衫",inner:["dry359075",null,"CREAM",true],outer:["uq486614",null,"OLIVE"],pants:["p359784",null,"NEAR-BLACK NAVY"]},
- {n:"格紋外層",inner:["dry359075",null,"DARK BROWN",true],outer:["fl360389",null,"WINE"],pants:["p362243",null,"DARK GRAY"]},
+ {n:"紮＋敞開襯衫",inner:["dry359075",null,"CREAM",true],outer:["s352975",null,"LIGHT GRAY"],pants:["p359784",null,"NEAR-BLACK NAVY"]},
+ {n:"黑外層＋超寬褲",inner:["dry359075",null,"CREAM",true],outer:["uq486614",null,"BLACK"],pants:["p360524",null,"BLACK"]},
+ {n:"Boxy T＋超寬牛仔",inner:["tee349488",null,"GRAY",false],outer:["none",null,null],pants:["p362882",null,"BLUE"]},
  {n:"牛仔褲",inner:["dry359075",null,"DARK BROWN",true],outer:["s352975",null,"LIGHT GRAY"],pants:["p360514",null,"BLUE"]},
- {n:"開襟外套",inner:["ls361524",null,"LIGHT GRAY",true],outer:["cd360408",null,"BROWN"],pants:["p360400",null,"OLIVE"]},
- {n:"不紮",inner:["tee349488",null,"GRAY",false],outer:["none",null,null],pants:["p359784",null,"NEAR-BLACK NAVY"]}
+ {n:"開襟外套",inner:["ls361524",null,"LIGHT GRAY",true],outer:["cd360408",null,"NAVY"],pants:["p360400",null,"BLACK"]}
 ];
 let S;
 function applyOutfit(p){const mk=(slot,a,extra)=>({id:a[0],size:a[1]||sizeFor(slot,a[0]),color:a[2]||((CAT[slot][a[0]].colors||[])[0]),...extra});
@@ -226,10 +226,11 @@ function plaidTex(base){const c=document.createElement("canvas");c.width=c.heigh
   g.globalAlpha=.5;g.fillStyle="#d9c9a0";for(let i=20;i<128;i+=32){g.fillRect(i,0,2,128);g.fillRect(0,i,128,2)}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 const SKIN="#c9bfb3";
-function armFrame(s){const ang=12*Math.PI/180,o=new THREE.Vector3(s*(B.sw/2-2.5),B.hps-6,0),d=new THREE.Vector3(s*Math.sin(ang),-Math.cos(ang),0),u=new THREE.Vector3(s*Math.cos(ang),Math.sin(ang),0),w=new THREE.Vector3(0,0,1);return{o,d,u,w}}
+let ARM_ANG=12;
+function armFrame(s){const ang=ARM_ANG*Math.PI/180,o=new THREE.Vector3(s*(B.sw/2-2.5),B.hps-6,0),d=new THREE.Vector3(s*Math.sin(ang),-Math.cos(ang),0),u=new THREE.Vector3(s*Math.cos(ang),Math.sin(ang),0),w=new THREE.Vector3(0,0,1);return{o,d,u,w}}
 const ARM=()=>{const a=B.arm;return[[0,B.upper*1.1],[a*.11,B.upper],[a*.33,B.upper*.92],[a*.54,B.upper*.82],[a*.74,B.upper*.77],[a-2,B.upper*.52],[a,B.upper*.52]]};
 function armC(t){const p=ARM();for(let i=0;i<p.length-1;i++)if(t<=p[i+1][0]){const k=(t-p[i][0])/(p[i+1][0]-p[i][0]);return lerp(p[i][1],p[i+1][1],k)}return p[p.length-1][1]}
-function tubeAlong(s,prof,matl){const f=armFrame(s),n=24,pos=[],idx=[];
+function tubeAlong(s,prof,matl){const f=armFrame(s),n=36,pos=[],idx=[];
   prof.forEach(([t,Cc])=>{const r=Cc/(2*Math.PI);for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;const p=f.o.clone().addScaledVector(f.d,t).addScaledVector(f.u,Math.sin(a)*r).addScaledVector(f.w,Math.cos(a)*r*1.05);pos.push(p.x,p.y,p.z)}});
   for(let j=0;j<prof.length-1;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;idx.push(a,c,b,b,c,d)}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return new THREE.Mesh(g,matl)}
@@ -240,7 +241,7 @@ function addBody(){const sk=mat(SKIN,{rough:.8});
   const hs=B.height/170;const head=new THREE.Mesh(new THREE.SphereGeometry(10*hs,32,24),sk);head.scale.set(.92,1.12,1);head.position.set(0,B.hps+17.5*hs,.5);group.add(head)}
 function curPants(){const it=PANTS[S.pants.id];return it.sizes[S.pants.size]}
 const waistY=g=>B.inseam+(g?g.rise:30)-2;
-function topShell(g,opt,layer){const sh=g.sh??(B.sw+2),off=layer?2.2:1.1,hemY=B.hps-g.L;
+function topShell(g,opt,layer){const sh=Math.min(g.sh??(B.sw+2),B.sw+(layer?6.8:4.4)),off=layer?2.2:1.1,hemY=B.hps-g.L; // 落肩超出的部分由袖子表現，衣身肩線不再外擴，避免從外層袖子穿出
   const tuck=opt.tuck&&layer===0,wy=waistY(curPants()),endY=tuck?Math.max(hemY,wy-4):hemY,rings=[],Cg=2*g.cw+(layer?3:0);
   for(let y=B.hps-1;y>=endY-0.01;y-=2.5){const r=M.ts(y);let a,b,z=r.z;
     if(y>B.hps-9){a=Math.max(r.a+off,y>B.hps-5?lerp(9,Math.max(sh/2,r.a+off),(B.hps-1-y)/4):Math.max(sh/2,r.a+off));b=r.b+off+.5}
@@ -249,35 +250,64 @@ function topShell(g,opt,layer){const sh=g.sh??(B.sw+2),off=layer?2.2:1.1,hemY=B.
     rings.push({y,a,b,z})}
   if(!tuck){const last=rings[rings.length-1];rings.push({...last,y:hemY})}
   return{rings,hemY,tuck}}
-function addTop(item,sel,layer){const g=item.sizes[sel.size];if(!g)return null;const T=topShell(g,sel,layer);
+/* 外層要包住內層：rings 在 other 有定義的高度內，每圈至少比 other 大 gap（左右、前、後都要） */
+function envelope(rings,other,gap){if(!other||!other.length)return;const top=other[0].y,bot=other[other.length-1].y,smp=sampler(other);
+  for(const r of rings){if(r.y>top+1||r.y<bot-1)continue;const q=smp(r.y);r.a=Math.max(r.a,q.a+gap);
+    const F=Math.max(r.z+r.b,q.z+q.b+gap),K=Math.min(r.z-r.b,q.z-q.b-gap);r.b=(F-K)/2;r.z=(F+K)/2}}
+function halfWidth(layers,y){let w=0;for(const L of layers){if(!L||!L.length)continue;if(y>L[0].y+1||y<L[L.length-1].y-1)continue;w=Math.max(w,sampler(L)(y).a)}return w}
+/* 手臂（含袖子）內側在高度 y 的 x 位置；手臂不在這個高度時回傳 Infinity */
+function armInnerX(y,sleeves){const f=armFrame(1),t=(f.o.y-y)/(-f.d.y);if(t<8||t>B.arm+4)return Infinity;
+  let r=armC(Math.min(t,B.arm))/(2*Math.PI);for(const s of sleeves)if(t<=s.end)r=Math.max(r,(armC(Math.min(t,B.arm))+s.add)/(2*Math.PI));return f.o.x+f.d.x*t-r}
+const covers=(L,y)=>L&&L.length&&y<=L[0].y+1&&y>=L[L.length-1].y-1;
+/* 手臂角度：只張開到「身體＋每層衣服壓扁後約 1 cm」放得下為止；衣服本身在手臂處往內收 */
+function chooseArm(layers,sleeves){for(let ang=9;ang<=26;ang++){ARM_ANG=ang;let ok=true;
+    for(let y=B.hps-14;y>=B.inseam;y-=2){const n=layers.filter(L=>covers(L,y)).length;if(armInnerX(y,sleeves)<M.ts(y).a+n*1.0+.6){ok=false;break}}
+    if(ok)return ang}ARM_ANG=26;return 26}
+function clampToArms(order,sleeves){ // order: 由外到內
+  for(let i=0;i<order.length;i++){const L=order[i];if(!L)continue;for(const r of L){const ax=armInnerX(r.y,sleeves);if(ax===Infinity)continue;
+      const outside=order.slice(0,i).filter(O=>covers(O,r.y)).length;r.a=Math.max(Math.min(r.a,ax-.8-outside*1.2),M.ts(r.y).a+.6)}}}
+function sleeveInfo(item,g,layer){const short=item.sleeve==="short";return{end:Math.min(Math.max(4,(g.yk??((g.sh??B.sw)/2+20))-B.sw/2),B.arm+3),add:layer?18:(short?9:5)}}
+function addTop(item,sel,layer,T){const g=item.sizes[sel.size];if(!g)return null;
   const m=mat(C[sel.color]||"#999",{rough:item.leather?.45:item.knit?.98:.9,map:item.plaid?plaidTex(C[sel.color]):null});
   let rings;if(layer===1){const top=B.hps-7;rings=T.rings.map(r=>{const k=Math.min(1,Math.max(0,(top-r.y)/((top-T.hemY)||1)));const gap=lerp(.08,.62,Math.sqrt(k));return{y:r.y,pts:ringPts(r.a,r.b,r.z,gap,Math.PI*2-gap)}})}
   else rings=T.rings.map(r=>({y:r.y,pts:ringPts(r.a,r.b,r.z)}));
   group.add(new THREE.Mesh(loft(rings),m));
-  const tEnd=Math.max(4,(g.yk??((g.sh??B.sw)/2+20))-B.sw/2),short=item.sleeve==="short",add=layer?14:(short?9:5);
+  const tEnd=Math.max(4,(g.yk??((g.sh??B.sw)/2+20))-B.sw/2),short=item.sleeve==="short",add=layer?18:(short?9:5);
   for(const s of[-1,1]){const prof=[],end=Math.min(tEnd,B.arm+3);for(let t=0;t<=end;t+=2)prof.push([t,armC(t)+add]);
     if(prof[prof.length-1][0]<end)prof.push([end,armC(Math.min(end,B.arm))+add]);if(tEnd>B.arm+3)prof.push([B.arm+3,armC(B.arm)+add+4]);
     group.add(tubeAlong(s,prof,m))}
   return T}
-function addPants(item,sel){const g=item.sizes[sel.size];const m=mat(C[sel.color]||"#333",{rough:item.denim?.97:.9});const wy=waistY(g),hy=hipY(),rings=[];
-  for(let y=wy;y>=B.inseam-1.5;y-=2){const r=M.ts(Math.max(y,B.inseam+1.5));const ins=y>wy-12?3.2:1.4;
+function pantsRings(g){const wy=waistY(g),hy=hipY(),rings=[];
+  for(let y=wy;y>=B.inseam-1.5;y-=2){const r=M.ts(Math.max(y,B.inseam+1.5));const ins=y>wy-12?1.6:1.2;
     const target=y>hy+3?lerp(perim(r.a+ins,r.b+ins),g.h,(wy-y)/((wy-hy)||1)):g.h*lerp(1,.9,(hy-y)/11);
-    const ratio=r.a/r.b;let b=ellB(Math.max(target,perim(r.a+ins,r.b+ins)),ratio);const a=Math.max(b*ratio,r.a+ins);b=Math.max(b,r.b+ins);let z=r.z;if(z+b<r.z+r.b+ins)z=r.z+r.b+ins-b;rings.push({y,pts:ringPts(a,b,z)})}
-  group.add(new THREE.Mesh(loft(rings),m));
+    const ratio=r.a/r.b;let b=ellB(Math.max(target,perim(r.a+ins,r.b+ins)),ratio);const a=Math.max(b*ratio,r.a+ins);b=Math.max(b,r.b+ins);let z=r.z;if(z+b<r.z+r.b+ins)z=r.z+r.b+ins-b;rings.push({y,a,b,z})}
+  return rings}
+function addPants(item,sel,rings){const g=item.sizes[sel.size];const m=mat(C[sel.color]||"#333",{rough:item.denim?.97:.9});const wy=waistY(g);
+  group.add(new THREE.Mesh(loft(rings.map(r=>({y:r.y,pts:ringPts(r.a,r.b,r.z)}))),m));
   const hemY=Math.max(1.2,B.inseam-g.ins),stack=g.ins-B.inseam;
   for(const s of[-1,1]){const lr=[];for(let y=B.inseam+7.5;y>=hemY-0.01;y-=2.5){const body=M.ls(Math.min(y,B.inseam+6.5));const t=Math.min(1,Math.max(0,(B.inseam-3-y)/((B.inseam-3-hemY)||1)));
       let Cg=y>B.inseam-3?2*g.th*1.04:lerp(2*g.th,2*g.hem,Math.pow(t,1.15));Cg=Math.max(Cg,perim(body.a,body.b)+2.5);if(stack>0&&y<6)Cg+=stack*.8;
       const bb=ellB(Cg,1.04),cx=s*(M.legXat(Math.max(y,6))+Math.max(0,bb-body.b)*.25);lr.push({y,pts:ringPts(bb*1.04,bb,0).map(([x,z])=>[x+cx,z])})}
     const last=lr[lr.length-1];if(last.y>hemY)lr.push({y:hemY,pts:last.pts});group.add(new THREE.Mesh(loft(lr),m))}
-  const br=M.ts(wy-2);group.add(new THREE.Mesh(loft([{y:wy-.5,pts:ringPts(br.a+3.8,br.b+3.8,br.z+.3)},{y:wy-4,pts:ringPts(br.a+3.8,br.b+3.8,br.z+.3)}]),mat("#2a211b",{rough:.5})));
+  const br=sampler(rings)(wy-2);group.add(new THREE.Mesh(loft([{y:wy-.5,pts:ringPts(br.a+.5,br.b+.5,br.z)},{y:wy-4,pts:ringPts(br.a+.5,br.b+.5,br.z)}]),mat("#2a211b",{rough:.5})));
   return{wy,hemY,stack}}
 function addShoes(){const m=mat("#151515",{rough:.4});for(const s of[-1,1]){const x=s*M.legXat(6);const sh=new THREE.Mesh(new THREE.BoxGeometry(10,6,27),m);sh.position.set(x,3,5);group.add(sh);const heel=new THREE.Mesh(new THREE.BoxGeometry(9,2.5,7),m);heel.position.set(x,1.2,-5);group.add(heel)}}
 function hLine(y,color){return new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-34,y,26),new THREE.Vector3(34,y,26),new THREE.Vector3(34,y,-26)]),new THREE.LineBasicMaterial({color}))}
 
 let showLines=true,bodyOnly=false;
 function build(){scene.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose()});group=new THREE.Group();scene.add(group);
-  M=bodyModel();addBody();addShoes();let P=null,TI=null,TO=null;
-  if(!bodyOnly){P=addPants(PANTS[S.pants.id],S.pants);if(S.inner.id!=="none")TI=addTop(TOPS[S.inner.id],S.inner,0);if(S.outer.id!=="none")TO=addTop(OUTERS[S.outer.id],S.outer,1)}
+  M=bodyModel();let P=null,TI=null,TO=null,PR=null;const sleeves=[];
+  if(!bodyOnly){
+    const pg=curPants();PR=pantsRings(pg);
+    const gi=S.inner.id!=="none"?TOPS[S.inner.id].sizes[S.inner.size]:null, go=S.outer.id!=="none"?OUTERS[S.outer.id].sizes[S.outer.size]:null;
+    if(gi){TI=topShell(gi,S.inner,0);envelope(PR,TI.rings,.8);sleeves.push(sleeveInfo(TOPS[S.inner.id],gi,0))}   // 褲子包住紮進去的上衣
+    if(TI&&!TI.tuck)envelope(TI.rings,PR,.8); // 不紮時上衣蓋在褲頭外面
+    if(go){TO=topShell(go,S.outer,1);if(TI)envelope(TO.rings,TI.rings,1.2);envelope(TO.rings,PR,1.2);sleeves.push(sleeveInfo(OUTERS[S.outer.id],go,1))}
+  }
+  if(!bodyOnly){chooseArm([TI&&TI.rings,PR,TO&&TO.rings],sleeves);
+    const untuck=TI&&!TI.tuck;clampToArms(untuck?[TO&&TO.rings,TI.rings,PR]:[TO&&TO.rings,PR,TI&&TI.rings],sleeves)}else ARM_ANG=12;
+  addBody();addShoes();
+  if(!bodyOnly){P=addPants(PANTS[S.pants.id],S.pants,PR);if(TI)addTop(TOPS[S.inner.id],S.inner,0,TI);if(TO)addTop(OUTERS[S.outer.id],S.outer,1,TO)}
   if(showLines){group.add(hLine(B.inseam,0xc0392b));group.add(hLine(B.bellyH,0xd68a1c))}
   readout(P,TI,TO)}
 function rel(y){const d=y-B.inseam;return d>=0?`胯下上方 ${d.toFixed(1)}`:`胯下下方 ${(-d).toFixed(1)}`}
